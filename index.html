@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Partitura">
+<title>Partitura</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;background:#F7F6F2;color:#1C1C1E;-webkit-tap-highlight-color:transparent}
+button,a.btn,label.btn{font-family:inherit;cursor:pointer}
+.screen{display:none;min-height:100%;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.screen.on{display:flex}
+.top{padding:20px;display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:20px;font-weight:700}
+.sub{margin:2px 0 0;font-size:13px;color:#5E5E66}
+.iconbtn{width:44px;height:44px;border-radius:12px;background:#fff;border:1px solid #E2E0DA;display:flex;align-items:center;justify-content:center;color:#1C1C1E;flex-shrink:0}
+.card{margin:0 20px;background:#fff;border:1px solid #E2E0DA;border-radius:16px}
+.big{height:56px;border-radius:28px;border:none;background:#3A5BA0;color:#fff;font-size:16px;font-weight:600;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.big.alt{background:#fff;color:#1C1C1E;border:1px solid #E2E0DA}
+.big.dark{background:#1C1C1E}
+.big:disabled{opacity:.5}
+.lbl{font-size:13px;font-weight:600;color:#5E5E66}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{height:44px;padding:0 16px;border-radius:22px;font-size:14px;font-weight:500;background:#fff;color:#1C1C1E;border:1px solid #E2E0DA}
+.pill.on{background:#3A5BA0;color:#fff;border-color:#3A5BA0}
+/* home */
+#home{background:#14161A;color:#fff}
+#home .sub{color:#B9BCC4}
+.pages{display:flex;gap:10px;overflow-x:auto;padding:0 20px}
+.pages img{width:96px;height:128px;object-fit:cover;border-radius:10px;border:2px solid #F2A541}
+.drop{margin:0 20px;flex-grow:1;min-height:260px;border-radius:20px;border:2px dashed #3A3D44;background:#1F2228;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;color:#B9BCC4;font-size:15px}
+.shutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:#F2A541;display:block}
+.homebar{padding:20px 20px 28px;display:flex;justify-content:space-around;align-items:center}
+.homebar .side{min-width:72px;height:44px;background:none;border:none;color:#B9BCC4;font-size:14px;display:flex;align-items:center;justify-content:center}
+.lib{margin:0 20px 10px;display:flex;flex-direction:column;gap:8px}
+.libitem{display:flex;align-items:center;gap:10px;background:#1F2228;border:1px solid #3A3D44;border-radius:14px;padding:0 6px 0 14px;min-height:52px;color:#fff}
+.libitem button.open{flex-grow:1;text-align:left;background:none;border:none;color:#fff;font-size:15px;min-height:50px}
+.libitem button.del{width:44px;height:44px;background:none;border:none;color:#8A8D95}
+.err{margin:12px 20px 0;padding:12px 14px;border-radius:12px;background:#FDECEA;color:#8A1C12;font-size:14px;display:none}
+.err.on{display:block}
+#home .err{background:#3A1F1C;color:#FFB4A9}
+/* player */
+#paper{padding:10px 6px}
+#paper svg{max-width:100%}
+.abcjs-note.hl path,.abcjs-note.hl{fill:#D9822B !important}
+.abcjs-rest.hl path{fill:#D9822B !important}
+input[type=range]{width:100%;accent-color:#3A5BA0;height:28px}
+.ctrls{margin-top:auto;padding:20px 20px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;bottom:0;background:#F7F6F2}
+.round{width:52px;height:52px;border-radius:50%;border:1px solid #E2E0DA;background:#fff;display:flex;align-items:center;justify-content:center;color:#1C1C1E}
+.play{width:76px;height:76px;border-radius:50%;border:none;background:#3A5BA0;display:flex;align-items:center;justify-content:center;color:#fff}
+.mp3btn{height:52px;padding:0 20px;border-radius:26px;background:#1C1C1E;color:#fff;font-size:15px;font-weight:600;border:none}
+textarea{width:100%;min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:13px;border:1px solid #E2E0DA;border-radius:12px;padding:10px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.opt{background:#fff;border:1px solid #E2E0DA;border-radius:14px;min-height:52px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.opt input{width:22px;height:22px;accent-color:#3A5BA0}
+.busy{position:fixed;inset:0;background:#14161ACC;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;color:#fff;font-size:16px;z-index:9;text-align:center;padding:30px}
+.busy.on{display:flex}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #ffffff33;border-top-color:#F2A541;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.note{margin:10px 20px 0;font-size:13px;color:#5E5E66}
+</style>
+</head>
+<body>
+
+<!-- 1. Pozează -->
+<section id="home" class="screen on">
+  <div class="top" style="justify-content:space-between">
+    <div><h1>Partitura</h1><p class="sub">Pozează partitura și ascult-o</p></div>
+    <label class="iconbtn btn" aria-label="Alege din galerie" style="background:#1F2228;border-color:#3A3D44;color:#fff">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>
+      <input id="gal" type="file" accept="image/*" multiple hidden>
+    </label>
+  </div>
+  <div id="lib" class="lib"></div>
+  <div id="pages" class="pages"></div>
+  <div id="drop" class="drop">
+    <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    <div>Apasă butonul portocaliu și pozează foaia întreagă, drept, cu lumină bună.</div>
+    <button id="demo" style="margin-top:6px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #3A3D44;background:none;color:#fff;font-size:14px">Încearcă cu un exemplu</button>
+  </div>
+  <div id="homeErr" class="err"></div>
+  <div class="homebar">
+    <button id="clearPages" class="side" style="visibility:hidden">Șterge</button>
+    <label class="btn" aria-label="Fă poza"><span class="shutter"></span><input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+    <button id="readBtn" class="side" style="visibility:hidden;color:#F2A541;font-weight:600">Citește ›</button>
+  </div>
+</section>
+
+<!-- 2. Ascultă -->
+<section id="player" class="screen">
+  <div class="top">
+    <button class="iconbtn" id="back1" aria-label="Înapoi"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="min-width:0;flex-grow:1"><h1 id="pTitle" style="font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Piesa</h1><p class="sub" id="pInfo"></p></div>
+    <button class="iconbtn" id="editBtn" aria-label="Corectează notele"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button>
+  </div>
+  <div class="card"><div id="paper"></div></div>
+  <p class="note" id="aiNote"></p>
+  <div id="editBox" style="display:none;margin:12px 20px 0">
+    <div class="lbl" style="margin-bottom:6px">Notele în format ABC (pentru corecturi)</div>
+    <textarea id="abcText" spellcheck="false"></textarea>
+    <button class="big alt" id="applyAbc" style="margin-top:8px">Aplică</button>
+  </div>
+  <div style="margin:20px 20px 0;display:flex;flex-direction:column;gap:10px">
+    <div class="lbl">Instrument</div>
+    <div class="pills" id="inst"></div>
+  </div>
+  <div style="margin:20px 20px 0;display:flex;flex-direction:column;gap:4px">
+    <div class="row lbl"><span>Viteză</span><span id="spdLbl">100%</span></div>
+    <input type="range" id="spd" min="25" max="150" step="5" value="100" aria-label="Viteză">
+  </div>
+  <div id="playErr" class="err"></div>
+  <div class="ctrls">
+    <button class="round" id="restart" aria-label="De la început"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 5v14M19 5l-9 7 9 7z"/></svg></button>
+    <button class="play" id="playBtn" aria-label="Pornește"><svg id="icPlay" aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><svg id="icPause" aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="mp3btn" id="toExport">MP3</button>
+  </div>
+</section>
+
+<!-- 3. MP3 -->
+<section id="export" class="screen">
+  <div class="top">
+    <button class="iconbtn" id="back2" aria-label="Înapoi"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h1 style="font-size:18px">Salvează MP3</h1>
+  </div>
+  <div class="card" style="padding:18px;display:flex;gap:14px;align-items:center">
+    <div style="width:56px;height:56px;border-radius:12px;background:#3A5BA0;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div style="min-width:0"><div id="eName" style="font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">piesa.mp3</div><div id="eInfo" class="sub"></div></div>
+  </div>
+  <div style="margin:24px 20px 0;display:flex;flex-direction:column;gap:10px">
+    <div class="lbl">Ce intră în MP3</div>
+    <label class="opt">Toată piesa <input type="radio" checked disabled></label>
+    <label class="opt">Cu metronom <input type="checkbox" id="metro"></label>
+  </div>
+  <div id="expErr" class="err"></div>
+  <div style="margin-top:auto;padding:20px 20px 28px;display:flex;flex-direction:column;gap:10px">
+    <button class="big" id="saveMp3">Salvează în telefon</button>
+    <button class="big alt" id="shareMp3">Trimite (WhatsApp și altele)</button>
+  </div>
+</section>
+
+<div class="busy" id="busy"><div class="spin"></div><div id="busyTxt">Se lucrează…</div></div>
+
+<script>
+const FN_URL = 'https://eewonbzybdlklkfjferr.supabase.co/functions/v1/partitura';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVld29uYnp5YmRsa2xrZmpmZXJyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3ODIzNTEsImV4cCI6MjEwODM1ODM1MX0._LqFWC7xS91Cp-7IjQZaMOFSVSFUS2WyGM8KCProBs0';
+const SOUNDFONT = 'https://paulrosen.github.io/midi-js-soundfonts/abcjs/';
+const INSTR = [['Pian',0],['Voce',52],['Vioară',40],['Chitară',24],['Flaut',73],['Orgă',19]];
+const DEMO = `X:1
+T:Oda bucuriei
+C:L. van Beethoven
+M:4/4
+L:1/4
+Q:1/4=100
+K:G
+B B c d | d c B A | G G A B | B3/2 A/ A2 |
+B B c d | d c B A | G G A B | A3/2 G/ G2 |
+A A B G | A B/c/ B G | A B/c/ B A | G A D2 |
+B B c d | d c B A | G G A B | A3/2 G/ G2 |]`;
+
+const $ = (id) => document.getElementById(id);
+const S = { pages: [], abc: '', title: '', note: '', inst: 0, speed: 100, visual: null, synth: null, timer: null, playing: false, ctx: null };
+try { const s = JSON.parse(localStorage.getItem('pt_set') || '{}'); if (s.inst != null) S.inst = s.inst; if (s.speed) S.speed = s.speed; } catch (e) {}
+const saveSet = () => { try { localStorage.setItem('pt_set', JSON.stringify({ inst: S.inst, speed: S.speed })); } catch (e) {} };
+
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); }
+function busy(t) { $('busyTxt').textContent = t || ''; $('busy').classList.toggle('on', !!t); }
+function err(box, t) { $(box).textContent = t || ''; $(box).classList.toggle('on', !!t); }
+
+/* ---------- library ---------- */
+function lib() { try { return JSON.parse(localStorage.getItem('pt_lib') || '[]'); } catch (e) { return []; } }
+function setLib(l) { try { localStorage.setItem('pt_lib', JSON.stringify(l.slice(0, 30))); } catch (e) {} }
+function addLib(title, abc) { const l = lib().filter(x => x.abc !== abc); l.unshift({ title, abc, at: Date.now() }); setLib(l); }
+function renderLib() {
+  const el = $('lib'); el.innerHTML = '';
+  lib().slice(0, 4).forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'libitem';
+    const o = document.createElement('button'); o.className = 'open'; o.textContent = '♪  ' + p.title;
+    o.onclick = () => openPiece(p.abc, p.title, '');
+    const x = document.createElement('button'); x.className = 'del'; x.setAttribute('aria-label', 'Șterge ' + p.title); x.textContent = '✕';
+    x.onclick = () => { const l = lib(); l.splice(i, 1); setLib(l); renderLib(); };
+    d.append(o, x); el.append(d);
+  });
+}
+
+/* ---------- photos ---------- */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 2200; let w = img.naturalWidth, h = img.naturalHeight;
+      const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => rej(new Error('Nu pot deschide poza.')); img.src = url;
+  });
+}
+async function addFiles(files) {
+  err('homeErr');
+  for (const f of files) { if (S.pages.length >= 6) break; try { S.pages.push(await shrink(f)); } catch (e) { err('homeErr', e.message); } }
+  drawPages();
+}
+function drawPages() {
+  const el = $('pages'); el.innerHTML = '';
+  S.pages.forEach((p, i) => { const im = document.createElement('img'); im.src = p; im.alt = 'Pagina ' + (i + 1); el.append(im); });
+  const has = S.pages.length > 0;
+  $('drop').style.display = has ? 'none' : 'flex';
+  $('lib').style.display = has ? 'none' : 'flex';
+  $('readBtn').style.visibility = has ? 'visible' : 'hidden';
+  $('clearPages').style.visibility = has ? 'visible' : 'hidden';
+  $('pages').style.flexGrow = has ? '1' : '0';
+  if (has) $('pages').insertAdjacentHTML('beforeend', '<div style="align-self:center;color:#B9BCC4;font-size:13px;min-width:120px">Mai ai pagini? Pozează și următoarea.</div>');
+}
+$('cam').onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+$('gal').onchange = (e) => { addFiles([...e.target.files]); e.target.value = ''; };
+$('clearPages').onclick = () => { S.pages = []; drawPages(); };
+$('demo').onclick = () => openPiece(DEMO, 'Oda bucuriei', 'Exemplu. Pozează o partitură ca să asculți piesa ta.');
+
+$('readBtn').onclick = async () => {
+  err('homeErr'); busy('Citesc notele de pe portativ… (durează până la un minut)');
+  try {
+    const r = await fetch(FN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ANON, apikey: ANON }, body: JSON.stringify({ images: S.pages }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || ('Eroare ' + r.status));
+    if (!d.abc) throw new Error(d.notes || 'Nu am găsit note în poză.');
+    S.pages = []; drawPages();
+    addLib(d.title || 'Partitura', d.abc);
+    openPiece(d.abc, d.title || 'Partitura', d.notes);
+  } catch (e) {
+    err('homeErr', 'Nu am putut citi partitura: ' + e.message);
+  } finally { busy(''); }
+};
+
+/* ---------- player ---------- */
+function renderInst() {
+  const el = $('inst'); el.innerHTML = '';
+  INSTR.forEach(([n, p], i) => {
+    const b = document.createElement('button'); b.className = 'pill' + (i === S.inst ? ' on' : ''); b.textContent = n;
+    b.onclick = () => { S.inst = i; saveSet(); renderInst(); resetSynth(); };
+    el.append(b);
+  });
+}
+function openPiece(abc, title, note) {
+  stopPlay();
+  S.abc = abc; S.title = title || 'Partitura'; S.note = note || '';
+  $('abcText').value = abc; $('editBox').style.display = 'none';
+  $('pTitle').textContent = S.title; $('aiNote').textContent = S.note;
+  show('player'); renderInst();
+  $('spd').value = S.speed; $('spdLbl').textContent = S.speed + '%';
+  draw();
+}
+function draw() {
+  err('playErr');
+  if (!window.ABCJS) { err('playErr', 'Nu s-a încărcat motorul de muzică. Verifică internetul și deschide din nou.'); return; }
+  const w = Math.min(window.innerWidth - 60, 700);
+  const v = ABCJS.renderAbc('paper', S.abc, { add_classes: true, staffwidth: w, wrap: { minSpacing: 1.6, maxSpacing: 2.7, preferredMeasuresPerLine: 4 }, paddingleft: 0, paddingright: 0 });
+  S.visual = v && v[0];
+  if (!S.visual || !S.visual.lines || !S.visual.lines.length) { err('playErr', 'Notele nu se pot afișa. Corectează-le cu creionul de sus.'); return; }
+  const m = S.visual.getMeterFraction ? S.visual.getMeterFraction() : null;
+  const key = S.visual.getKeySignature ? S.visual.getKeySignature() : null;
+  const parts = [];
+  if (key && key.root && key.root !== 'none') parts.push(key.root + (key.acc === 'sharp' ? '♯' : key.acc === 'flat' ? '♭' : '') + (key.mode === 'm' ? ' minor' : ' major'));
+  if (m && m.num) parts.push(m.num + '/' + m.den);
+  parts.push(S.visual.lines.reduce((a, l) => a + (l.staff ? 1 : 0), 0) + ' rânduri');
+  $('pInfo').textContent = parts.join(' · ');
+  resetSynth();
+}
+function qpm() { const b = S.visual.getBpm ? S.visual.getBpm() : 100; return (b || 100) * S.speed / 100; }
+function mspm() { return S.visual.millisecondsPerMeasure() * 100 / S.speed; }
+function resetSynth() { stopPlay(); S.synth = null; }
+function audioCtx() {
+  if (!S.ctx) S.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  window.abcjsAudioContext = S.ctx;
+  return S.ctx;
+}
+function drumFor(visual) {
+  const m = visual.getMeterFraction ? visual.getMeterFraction() : { num: 4, den: 4 };
+  let n = m.num || 4; if (m.den === 8 && n % 3 === 0) n = n / 3;
+  return { drum: 'd'.repeat(n) + ' 76 ' + Array(n - 1).fill(77).join(' ') + ' 90 ' + Array(n - 1).fill(60).join(' '), drumBars: 1, drumIntro: 1 };
+}
+async function makeSynth(withMetro, ctx) {
+  const s = new ABCJS.synth.CreateSynth();
+  const opts = { program: INSTR[S.inst][1], soundFontUrl: SOUNDFONT };
+  if (withMetro) Object.assign(opts, drumFor(S.visual));
+  await s.init({ visualObj: S.visual, audioContext: ctx, millisecondsPerMeasure: mspm(), options: opts });
+  await s.prime();
+  return s;
+}
+function clearHl() { document.querySelectorAll('#paper .hl').forEach(e => e.classList.remove('hl')); }
+function setPlayIcon(p) { $('icPlay').style.display = p ? 'none' : 'block'; $('icPause').style.display = p ? 'block' : 'none'; $('playBtn').setAttribute('aria-label', p ? 'Pauză' : 'Pornește'); }
+function stopPlay() {
+  if (S.synth && S.playing) { try { S.synth.stop(); } catch (e) {} }
+  if (S.timer) { try { S.timer.stop(); } catch (e) {} }
+  S.playing = false; S.paused = false; clearHl(); setPlayIcon(false);
+}
+async function play() {
+  err('playErr');
+  if (!S.visual) return;
+  try {
+    const ctx = audioCtx(); if (ctx.state === 'suspended') await ctx.resume();
+    if (S.paused && S.synth) { S.synth.resume(); S.timer.start(); S.playing = true; S.paused = false; setPlayIcon(true); return; }
+    if (!S.synth) { busy('Pregătesc sunetul…'); S.synth = await makeSynth(false, ctx); busy(''); }
+    S.timer = new ABCJS.TimingCallbacks(S.visual, {
+      qpm: qpm(),
+      eventCallback: (ev) => {
+        clearHl();
+        if (!ev) { stopPlay(); return; }
+        (ev.elements || []).forEach(g => g.forEach(e => e.classList.add('hl')));
+        const el = ev.elements && ev.elements[0] && ev.elements[0][0];
+        if (el && el.getBoundingClientRect) { const r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > window.innerHeight - 140) window.scrollBy({ top: r.top - 160, behavior: 'smooth' }); }
+      }
+    });
+    S.synth.start(); S.timer.start(); S.playing = true; setPlayIcon(true);
+  } catch (e) { busy(''); S.synth = null; err('playErr', 'Nu pot porni sunetul: ' + (e.message || e)); }
+}
+function pause() { if (!S.playing) return; S.synth.pause(); S.timer.pause(); S.playing = false; S.paused = true; setPlayIcon(false); }
+$('playBtn').onclick = () => (S.playing ? pause() : play());
+$('restart').onclick = () => { stopPlay(); play(); };
+$('spd').oninput = (e) => { S.speed = +e.target.value; $('spdLbl').textContent = S.speed + '%'; };
+$('spd').onchange = () => { saveSet(); resetSynth(); };
+$('back1').onclick = () => { stopPlay(); renderLib(); show('home'); };
+$('editBtn').onclick = () => { const b = $('editBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+$('applyAbc').onclick = () => {
+  S.abc = $('abcText').value; const m = S.abc.match(/^T:(.*)$/m); if (m) { S.title = m[1].trim(); $('pTitle').textContent = S.title; }
+  addLib(S.title, S.abc); draw();
+};
+
+/* ---------- MP3 ---------- */
+$('toExport').onclick = () => {
+  stopPlay();
+  $('eName').textContent = fileName();
+  $('eInfo').textContent = INSTR[S.inst][0] + ' · viteză ' + S.speed + '%';
+  err('expErr'); show('export');
+};
+$('back2').onclick = () => show('player');
+function fileName() { return (S.title || 'piesa').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) + '.mp3'; }
+async function buildMp3() {
+  if (!window.lamejs) throw new Error('Nu s-a încărcat codorul MP3. Verifică internetul.');
+  const ctx = audioCtx(); if (ctx.state === 'suspended') await ctx.resume();
+  const s = await makeSynth($('metro').checked, ctx);
+  const buf = s.getAudioBuffer();
+  if (!buf) throw new Error('Nu am sunet de salvat.');
+  const ch = Math.min(2, buf.numberOfChannels), rate = buf.sampleRate;
+  const enc = new lamejs.Mp3Encoder(ch, rate, 160);
+  const toI16 = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = Math.max(-1, Math.min(1, f[i])); o[i] = v < 0 ? v * 0x8000 : v * 0x7FFF; } return o; };
+  const L = toI16(buf.getChannelData(0)), R = ch > 1 ? toI16(buf.getChannelData(1)) : null;
+  const out = []; const step = 1152;
+  for (let i = 0; i < L.length; i += step) {
+    const d = R ? enc.encodeBuffer(L.subarray(i, i + step), R.subarray(i, i + step)) : enc.encodeBuffer(L.subarray(i, i + step));
+    if (d.length) out.push(new Uint8Array(d));
+    if (i % (step * 400) === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  return new Blob(out, { type: 'audio/mpeg' });
+}
+async function withMp3(fn) {
+  err('expErr'); busy('Fac MP3-ul…');
+  try { const b = await buildMp3(); busy(''); await fn(b); }
+  catch (e) { busy(''); if (e && e.name === 'AbortError') return; err('expErr', 'Nu am putut face MP3-ul: ' + (e.message || e)); }
+}
+$('saveMp3').onclick = () => withMp3(async (b) => {
+  const f = new File([b], fileName(), { type: 'audio/mpeg' });
+  if (/iPhone|iPad/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: S.title }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+});
+$('shareMp3').onclick = () => withMp3(async (b) => {
+  const f = new File([b], fileName(), { type: 'audio/mpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: S.title });
+  else throw new Error('Telefonul nu permite trimiterea direct. Salvează-l și trimite-l din galerie.');
+});
+
+renderLib(); drawPages();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
